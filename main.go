@@ -28,13 +28,28 @@ type JsonResponse struct {
 
 func main() {
 	var mu sync.Mutex
-	chainState := chains.NewState()
-	lastUpdated := time.Now().UTC()
 
 	db, err := InitDB(DBPath)
 	if err != nil {
 		log.Printf("Failed to initialize history DB: %v. History will be unavailable.", err)
 	}
+
+	// Seed previous values from the last saved snapshot, so a restart doesn't
+	// reset every chain's previous coefficient to 0.
+	prevState := make(chains.ChainState)
+	if db != nil {
+		latest, err := GetLatestNCValues(db)
+		if err != nil {
+			log.Printf("Failed to load previous NC values: %v", err)
+		}
+		for token, val := range latest {
+			prevState[chains.Token(token)] = chains.Chain{CurrNCVal: val}
+		}
+		log.Printf("Loaded previous NC values for %d chains from history", len(latest))
+	}
+
+	chainState := chains.RefreshChainState(prevState)
+	lastUpdated := time.Now().UTC()
 
 	if db != nil {
 		coefficients := getListOfCoefficients(chainState)

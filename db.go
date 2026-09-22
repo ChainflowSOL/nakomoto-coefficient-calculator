@@ -117,6 +117,29 @@ func GetNCHistory(db *sql.DB, chainToken string, days int) ([]HistoryRecord, err
 	return records, nil
 }
 
+// GetLatestNCValues returns each chain's most recently saved coefficient.
+func GetLatestNCValues(db *sql.DB) (map[string]int, error) {
+	rows, err := db.Query(
+		"SELECT chain_token, nc_value FROM nc_history WHERE id IN (SELECT MAX(id) FROM nc_history GROUP BY chain_token)",
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	latest := make(map[string]int)
+	for rows.Next() {
+		var token string
+		var value int
+		if err := rows.Scan(&token, &value); err != nil {
+			return nil, err
+		}
+		latest[token] = value
+	}
+
+	return latest, rows.Err()
+}
+
 func GetAllChainsLatestHistory(db *sql.DB, days int) ([]HistoryRecord, error) {
 	cutoff := time.Now().UTC().AddDate(0, 0, -days).Format(time.RFC3339)
 
