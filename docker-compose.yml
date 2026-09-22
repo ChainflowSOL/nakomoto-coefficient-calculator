@@ -9,7 +9,6 @@ services:
   server:
     image: kavyam02/nc-calc:v0.2.3
     environment:
-      SOLANA_API_KEY: ${SOLANA_API_KEY}
       RATED_API_KEY: ${RATED_API_KEY}
       SUBSCAN_API_KEY: ${SUBSCAN_API_KEY}
     ports:

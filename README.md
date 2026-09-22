@@ -21,6 +21,10 @@ See also: this [Messari report](https://messari.io/report/evaluating-validator-d
 
 The same 33% threshold is applied to every chain. Some chains use different consensus-critical thresholds (e.g. 50%). Interpret the numbers with that context in mind and cross-verify before drawing conclusions. Feedback welcome on [Discord](https://discord.gg/Una8qmFg).
 
+#### Solana
+
+Solana is counted per operator, not per validator: one team running 25 vote accounts is one point of failure. Stake comes from `getVoteAccounts`. Validators are grouped using manual overrides (`core/utils/keybase_ids.json`), then [Marinade](https://app.marinade.finance/explore/)'s operator labels, then [gossip.solstack.app](https://gossip.solstack.app/#clusters) clusters (gossip handoffs, shared withdraw authorities, co-tenancy), then validator names. `/solana-details` shows how each validator was grouped (`grouped_by`).
+
 ### Supported chains
 
 Agoric · Algorand · Aptos · Avail · Avalanche · Base · BNB Smart Chain · Cardano · Celestia · Cosmos · Ethereum · Graph Protocol · Hedera · Hype · Juno · Mina · Monad · MultiversX · Namada · Nano · Near · Osmosis · Plume · Polkadot · Polygon · Pulsechain · Regen · Sei · Solana · Stargaze · Story · Sui · Thorchain
@@ -39,10 +43,11 @@ The server listens on `:8080`. On first run the history DB path defaults to `/ap
 
 | Variable | Purpose |
 |---|---|
-| `SOLANA_API_KEY` | validators.app API key for Solana. [Sign up](https://www.validators.app/users/sign_up?locale=en&network=mainnet). |
 | `RATED_API_KEY` | rated.network API key. |
 | `SUBSCAN_API_KEY` | Subscan API key (Polkadot, Avail). |
 | `NAKAFLOW_BASE_URL` | Public base URL used in RSS links and embed backlinks. Defaults to `https://nakaflow.io`. |
+| `SOLANA_RPC_URL` | Optional Solana RPC endpoint, tried before the public ones. |
+| `SOLANA_METADATA_CACHE` | Where Solana operator data is cached between runs. Defaults to `/app/data/solana_metadata.json`. |
 
 ### Running with Docker
 
@@ -50,7 +55,6 @@ The server listens on `:8080`. On first run the history DB path defaults to `/ap
 docker build . --platform=linux/amd64 -t nakaflow/nc-calc:latest
 
 docker run --rm \
-  -e SOLANA_API_KEY=... \
   -e RATED_API_KEY=... \
   -e SUBSCAN_API_KEY=... \
   -p 8080:8080 nakaflow/nc-calc:latest
@@ -72,7 +76,7 @@ All endpoints are public, CORS-enabled (`*`), and served from `https://nakaflow.
 |---|---|
 | `GET /naka-coeffs` | Current Nakamoto coefficient for every supported chain. |
 | `GET /nc-history?chain={token}&days={n}` | Historical snapshots. `chain` optional; `days` defaults to 30 when omitted. |
-| `GET /solana-details` | Per-entity breakdown of Solana's coefficient. |
+| `GET /solana-details` | Per-operator breakdown of Solana's coefficient, including how each validator was grouped. |
 
 ```bash
 curl https://nakaflow.io/naka-coeffs
