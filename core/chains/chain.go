@@ -3,7 +3,15 @@ package chains
 import (
 	"fmt"
 	"log"
+	"time"
 )
+
+// chainTimeout bounds a single chain's refresh, so one hung upstream API
+// can't stall the whole refresh (and, on startup, keep the HTTP server down).
+const chainTimeout = 5 * time.Minute
+
+// fetchChain is newValues, swappable in tests.
+var fetchChain = newValues
 
 // Chain contains details of a particular Chain.
 type Chain struct {
@@ -142,7 +150,7 @@ func NewState() ChainState {
 func RefreshChainState(prevState ChainState) ChainState {
 	newState := make(ChainState)
 	for _, token := range Tokens {
-		currVal, err := newValues(token)
+		currVal, err := safeNewValues(token, chainTimeout)
 		if err != nil {
 			log.Println("Failed to update chain info:", token, err)
 			continue
@@ -155,6 +163,34 @@ func RefreshChainState(prevState ChainState) ChainState {
 	}
 
 	return newState
+}
+
+// safeNewValues runs one chain's fetch so that a panic or a hang in that
+// chain becomes an error for that chain only, instead of crashing or
+// blocking the whole process.
+func safeNewValues(token Token, timeout time.Duration) (int, error) {
+	type result struct {
+		val int
+		err error
+	}
+	done := make(chan result, 1)
+
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				done <- result{0, fmt.Errorf("panic: %v", r)}
+			}
+		}()
+		val, err := fetchChain(token)
+		done <- result{val, err}
+	}()
+
+	select {
+	case r := <-done:
+		return r.val, r.err
+	case <-time.After(timeout):
+		return 0, fmt.Errorf("timed out after %s", timeout)
+	}
 }
 
 func newValues(token Token) (int, error) {

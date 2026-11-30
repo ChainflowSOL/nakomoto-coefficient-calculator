@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
-	"log"
 	"math/big"
 	"net/http"
 	"sort"
@@ -70,7 +69,7 @@ func Graph() (int, error) {
 	for _, ele := range response.Data.Indexers {
 		n, ok := new(big.Int).SetString(ele.StakedTokens, 10)
 		if !ok {
-			log.Fatalln("Couldn't parse string", ele.StakedTokens)
+			return 0, fmt.Errorf("graph: couldn't parse staked tokens %q", ele.StakedTokens)
 		} else {
 			votingPowers = append(votingPowers, *n)
 		}

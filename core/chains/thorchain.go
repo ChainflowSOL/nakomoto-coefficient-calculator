@@ -61,7 +61,7 @@ func Thorchain() (int, error) {
 	for _, ele := range response {
 		n, ok := new(big.Int).SetString(ele.Bond, 10)
 		if !ok {
-			log.Fatalln("Couldn't parse string", ele.Bond)
+			return 0, fmt.Errorf("thorchain: couldn't parse bond %q", ele.Bond)
 		} else if ele.Status == "Active" {
 			// Assuming we calculate only for stakers with "active" stakers
 			// And discard "disabled" and "standby" stakers

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/ioutil"
 	"net/http"
+	"time"
 
 	utils "github.com/xenowits/nakamoto-coefficient-calculator/core/utils"
 )
@@ -20,25 +21,26 @@ type ApiErrorResponse struct {
 }
 
 func Pulsechain() (int, error) {
-	url := fmt.Sprintf("https://api.korkey.tech/pulsechain/validator_data.json")
-	resp, err := http.Get(url)
+	url := "https://api.korkey.tech/pulsechain/validator_data.json"
+	client := &http.Client{Timeout: 30 * time.Second}
+	resp, err := client.Get(url)
 	if err != nil {
-		errBody, _ := ioutil.ReadAll(resp.Body)
-		var errResp ApiErrorResponse
-		
-		errr := json.Unmarshal(errBody, &errResp)
-		if errr != nil {
-			return 0, errr
-		}
-
-		return 0, err
+		// resp is nil when err != nil; never touch it here.
+		return 0, fmt.Errorf("pulsechain api unreachable: %w", err)
 	}
-
 	defer resp.Body.Close()
 
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
 		return 0, err
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		var errResp ApiErrorResponse
+		if json.Unmarshal(body, &errResp) == nil && errResp.Message != "" {
+			return 0, fmt.Errorf("pulsechain api returned status %d: %s", resp.StatusCode, errResp.Message)
+		}
+		return 0, fmt.Errorf("pulsechain api returned status %d", resp.StatusCode)
 	}
 
 	var response ApiResponse
@@ -47,9 +49,8 @@ func Pulsechain() (int, error) {
 		return 0, err
 	}
 
-	// break if no entries
 	if len(response.Validators) == 0 {
-		return 0, err
+		return 0, fmt.Errorf("pulsechain api returned no validators")
 	}
 
 	totalStaked := utils.CalculateTotalVotingPower(response.Validators)
