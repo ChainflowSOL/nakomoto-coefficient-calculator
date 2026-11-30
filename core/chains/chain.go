@@ -187,6 +187,11 @@ func safeNewValues(token Token, timeout time.Duration) (int, error) {
 
 	select {
 	case r := <-done:
+		// No live chain has a coefficient of 0; it means a fetcher returned
+		// "success" on empty data. Treat it as a failure so it's never saved.
+		if r.err == nil && r.val <= 0 {
+			return 0, fmt.Errorf("implausible coefficient %d", r.val)
+		}
 		return r.val, r.err
 	case <-time.After(timeout):
 		return 0, fmt.Errorf("timed out after %s", timeout)

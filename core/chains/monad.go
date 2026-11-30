@@ -15,8 +15,32 @@ import (
 	utils "github.com/xenowits/nakamoto-coefficient-calculator/core/utils"
 )
 
+// MonadRPC is a var so tests can point it at a fake server.
+var MonadRPC = "https://rpc.monad.xyz"
+
+// The public RPC rate-limits bursts of calls. Skipping a validator whose call
+// failed and computing the coefficient from the rest is wrong (it once dropped
+// Monad from ~26 to 2), so failed calls are retried, and if a validator still
+// can't be fetched the whole refresh fails instead.
+var (
+	monadCallInterval = 50 * time.Millisecond
+	monadRetryDelays  = []time.Duration{500 * time.Millisecond, 2 * time.Second, 5 * time.Second}
+)
+
+// withMonadRetry calls fn, retrying after each of monadRetryDelays on error.
+func withMonadRetry[T any](fn func() (T, error)) (T, error) {
+	v, err := fn()
+	for _, d := range monadRetryDelays {
+		if err == nil {
+			break
+		}
+		time.Sleep(d)
+		v, err = fn()
+	}
+	return v, err
+}
+
 const (
-	MonadRPC     = "https://rpc.monad.xyz"
 	ContractAddr = "0x0000000000000000000000000000000000001000"
 
 	// Selectors for Monad Staking Precompile
@@ -49,13 +73,14 @@ func Monad() (int, error) {
 
 	var votingPowers []big.Int
 
-	// 2. Fetch stake for each validator
+	// 2. Fetch stake for each validator. Every validator is needed: a
+	// coefficient computed from a partial set is wrong, not just less precise.
 	for _, id := range valIDs {
-		time.Sleep(50 * time.Millisecond)
-		stake, err := fetchValidatorStake(id)
+		time.Sleep(monadCallInterval)
+		stake, err := withMonadRetry(func() (*big.Int, error) { return fetchValidatorStake(id) })
 		if err != nil {
-			log.Printf("Failed to fetch stake for ValID %s: %v", id.String(), err)
-			continue
+			return 0, fmt.Errorf("couldn't fetch stake for validator %s of %d, not computing from a partial set: %w",
+				id.String(), len(valIDs), err)
 		}
 		if stake.Cmp(big.NewInt(0)) > 0 {
 			votingPowers = append(votingPowers, *stake)
@@ -91,7 +116,7 @@ func fetchAllValidatorIDs() ([]*big.Int, error) {
 		arg := fmt.Sprintf("%064x", currentIndex)
 		data := "0x" + SelectorGetValSet + arg
 
-		res, err := ethCall(data)
+		res, err := withMonadRetry(func() (string, error) { return ethCall(data) })
 		if err != nil {
 			return nil, err
 		}
@@ -191,6 +216,10 @@ func ethCall(data string) (string, error) {
 	defer resp.Body.Close()
 
 	respBody, _ := io.ReadAll(resp.Body)
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("rpc returned HTTP %d", resp.StatusCode)
+	}
 
 	if bytes.HasPrefix(bytes.TrimSpace(respBody), []byte("<")) {
 		return "", fmt.Errorf("RPC returned HTML content")

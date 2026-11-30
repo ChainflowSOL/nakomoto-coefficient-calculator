@@ -41,6 +41,17 @@ func TestSafeNewValuesTimesOut(t *testing.T) {
 	}
 }
 
+// A fetcher returning (0, nil) on empty data used to save 0 as a real value
+// (Pulsechain, Sui and Celestia history all have these).
+func TestSafeNewValuesRejectsZero(t *testing.T) {
+	withFetchChain(t, func(Token) (int, error) { return 0, nil })
+
+	_, err := safeNewValues(PLS, time.Second)
+	if err == nil || !strings.Contains(err.Error(), "implausible") {
+		t.Fatalf("want implausible-coefficient error, got %v", err)
+	}
+}
+
 func TestRefreshChainStateSkipsPanickingChain(t *testing.T) {
 	withFetchChain(t, func(token Token) (int, error) {
 		if token == PLS {
