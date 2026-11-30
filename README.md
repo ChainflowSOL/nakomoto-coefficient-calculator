@@ -27,7 +27,7 @@ Solana is counted per operator, not per validator: one team running 25 vote acco
 
 ### Supported chains
 
-Agoric · Algorand · Aptos · Avail · Avalanche · Base · BNB Smart Chain · Cardano · Celestia · Cosmos · Ethereum · Graph Protocol · Hedera · Hype · Juno · Mina · Monad · MultiversX · Namada · Nano · Near · Osmosis · Plume · Polkadot · Polygon · Pulsechain · Regen · Sei · Solana · Stargaze · Story · Sui · Thorchain
+Agoric · Algorand · Aptos · Avail · Avalanche · Base · BNB Smart Chain · Cardano · Celestia · Cosmos · Ethereum · Graph Protocol · Hedera · Hype · Juno · Mina · Monad · MultiversX · Namada · Nano · Near · Osmosis · Plume · Polkadot · Polygon · Pulsechain · Regen · Sei · Solana · Story · Sui · Thorchain
 
 ### Running locally
 

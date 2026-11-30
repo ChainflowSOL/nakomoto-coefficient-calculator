@@ -30,8 +30,11 @@ func Avail() (int, error) {
 	page := 0
 
 	for {
+		if page > 0 {
+			time.Sleep(subscanPageDelay)
+		}
 		ctx, cancelFunc := context.WithTimeout(context.Background(), 10*time.Second)
-		payload := bytes.NewBuffer([]byte(fmt.Sprintf(`{"order":"desc","order_field":"bonded_total","row":100,"page":%d}`, page)))
+		payload := bytes.NewBuffer([]byte(fmt.Sprintf(`{"order":"desc","order_field":"bonded_total","row":%d,"page":%d}`, subscanPageSize, page)))
 
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://avail.api.subscan.io/api/scan/staking/validators", payload)
 		if err != nil {
@@ -76,7 +79,7 @@ func Avail() (int, error) {
 			votingPowers = append(votingPowers, bondedTotal)
 		}
 
-		if len(response.Data.List) < 100 {
+		if len(response.Data.List) < subscanPageSize {
 			break
 		}
 		page++

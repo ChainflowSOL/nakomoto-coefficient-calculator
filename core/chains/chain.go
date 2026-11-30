@@ -57,7 +57,6 @@ const (
 	RUNE  Token = "RUNE"
 	SEI   Token = "SEI"
 	SOL   Token = "SOL"
-	STARS Token = "STARS"
 	STORY Token = "STORY"
 	SUI   Token = "SUI"
 	TIA   Token = "TIA"
@@ -123,8 +122,6 @@ func (t Token) ChainName() string {
 		return "Sei"
 	case SOL:
 		return "Solana"
-	case STARS:
-		return "Stargaze"
 	case STORY:
 		return "Story Protocol"
 	case SUI:
@@ -138,7 +135,7 @@ func (t Token) ChainName() string {
 	}
 }
 
-var Tokens = []Token{ADA, ALGO, APT, ATOM, AVAIL, AVAX, BASE, BLD, BNB, DOT, EGLD, ETH, GRT, HBAR, HYPE, JUNO, MATIC, MINA, MON, NAM, NEAR, OSMO, PLS, PLUME, REGEN, RUNE, SEI, SOL, STARS, STORY, SUI, TIA, XNO}
+var Tokens = []Token{ADA, ALGO, APT, ATOM, AVAIL, AVAX, BASE, BLD, BNB, DOT, EGLD, ETH, GRT, HBAR, HYPE, JUNO, MATIC, MINA, MON, NAM, NEAR, OSMO, PLS, PLUME, REGEN, RUNE, SEI, SOL, STORY, SUI, TIA, XNO}
 
 // NewState returns a new fresh state.
 func NewState() ChainState {
@@ -271,12 +268,6 @@ func newValues(token Token) (int, error) {
 		}
 	case SOL:
 		currVal, err = Solana()
-	case STARS:
-		log.Println("Attempting to calculate Stargaze Nakamoto coefficient...")
-		currVal, err = Stargaze()
-		if err != nil {
-			log.Printf("Error calculating Stargaze Nakamoto coefficient: %v", err)
-		}
 	case STORY:
 		currVal, err = Story()
 	case SUI:

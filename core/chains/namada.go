@@ -36,7 +36,7 @@ func Namada() (int, error) {
 	totalValidators := 0
 	
 	for {
-		validatorsURL := fmt.Sprintf("https://rpc.namada.validatus.com/validators?page=%d&per_page=100", page)
+		validatorsURL := fmt.Sprintf("https://namada-rpc.polkachu.com/validators?page=%d&per_page=100", page)
 		
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, validatorsURL, nil)
 		if err != nil {

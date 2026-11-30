@@ -29,7 +29,8 @@ type ThorchainErrorResponse struct {
 
 func Thorchain() (int, error) {
 	votingPowers := make([]big.Int, 0, 1000)
-	url := fmt.Sprintf("https://thornode.thorchain.liquify.com/thorchain/nodes")
+	// thornode.thorchain.liquify.com's certificate expired; this is Liquify's current public gateway.
+	url := "https://gateway.liquify.com/chain/thorchain_api/thorchain/nodes"
 	ctx, cancelFunc := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancelFunc()
 

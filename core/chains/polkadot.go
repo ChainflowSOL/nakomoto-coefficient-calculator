@@ -111,9 +111,12 @@ func Polkadot() (int, error) {
 func fetchPolkadotValidators() ([]polkadotValidator, error) {
 	var all []polkadotValidator
 	for page := 0; ; page++ {
+		if page > 0 {
+			time.Sleep(subscanPageDelay)
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		payload := bytes.NewBuffer([]byte(fmt.Sprintf(
-			`{"order":"desc","order_field":"bonded_total","row":100,"page":%d,"key":"validator"}`, page,
+			`{"order":"desc","order_field":"bonded_total","row":%d,"page":%d,"key":"validator"}`, subscanPageSize, page,
 		)))
 
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://assethub-polkadot.api.subscan.io/api/scan/staking/validators", payload)
@@ -147,7 +150,7 @@ func fetchPolkadotValidators() ([]polkadotValidator, error) {
 			break
 		}
 		all = append(all, response.Data.List...)
-		if len(response.Data.List) < 100 || len(all) >= polkadotActiveSetSize {
+		if len(response.Data.List) < subscanPageSize || len(all) >= polkadotActiveSetSize {
 			break
 		}
 	}
