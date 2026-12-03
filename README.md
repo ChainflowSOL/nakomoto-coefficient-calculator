@@ -25,6 +25,10 @@ The same 33% threshold is applied to every chain. Some chains use different cons
 
 Solana is counted per operator, not per validator: one team running 25 vote accounts is one point of failure. Stake comes from `getVoteAccounts`. Validators are grouped using manual overrides (`core/utils/keybase_ids.json`), then [Marinade](https://app.marinade.finance/explore/)'s operator labels, then [gossip.solstack.app](https://gossip.solstack.app/#clusters) clusters (gossip handoffs, shared withdraw authorities, co-tenancy), then validator names. `/solana-details` shows how each validator was grouped (`grouped_by`).
 
+#### Ethereum
+
+Ethereum is counted per node operator: whoever runs the validator keys, with common owners merged (Staked into Kraken, Attestant and Chorus One into Bitwise). Staking pools are not entities in themselves, so Lido's stake counts towards the operators that run it. The number comes from [nakamoto.kyne.eu](https://nakamoto.kyne.eu)'s [`coefficient.json`](https://nakamoto.kyne.eu/data/coefficient.json), rebuilt daily from [pintail](https://pintail.xyz/staking/)'s attributed validator set (CC BY 4.0); no API key is needed. Nakaflow takes its pessimistic scenario at the one-third threshold. That scenario shares large unattributed groups of validators among the operators already known to run stake for others, rather than counting each as an independent operator. Method: [nakamoto.kyne.eu/llms-full.txt](https://nakamoto.kyne.eu/llms-full.txt).
+
 ### Supported chains
 
 Agoric · Algorand · Aptos · Avail · Avalanche · Base · BNB Smart Chain · Cardano · Celestia · Cosmos · Ethereum · Graph Protocol · Hedera · Hype · Juno · Mina · Monad · MultiversX · Namada · Nano · Near · Osmosis · Plume · Polkadot · Polygon · Pulsechain · Regen · Sei · Solana · Story · Sui · Thorchain
@@ -43,7 +47,6 @@ The server listens on `:8080`. On first run the history DB path defaults to `/ap
 
 | Variable | Purpose |
 |---|---|
-| `RATED_API_KEY` | rated.network API key. |
 | `SUBSCAN_API_KEY` | Subscan API key (Polkadot, Avail). |
 | `NAKAFLOW_BASE_URL` | Public base URL used in RSS links and embed backlinks. Defaults to `https://nakaflow.io`. |
 | `SOLANA_RPC_URL` | Optional Solana RPC endpoint, tried before the public ones. |
@@ -55,7 +58,6 @@ The server listens on `:8080`. On first run the history DB path defaults to `/ap
 docker build . --platform=linux/amd64 -t nakaflow/nc-calc:latest
 
 docker run --rm \
-  -e RATED_API_KEY=... \
   -e SUBSCAN_API_KEY=... \
   -p 8080:8080 nakaflow/nc-calc:latest
 ```
